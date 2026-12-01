@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>*,*::before,*::after{box-sizing:border-box}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>おとなの九九道場</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: 1カラムの道場アプリ。九九表と同じ紙・茶（□）・青（△）の配色 */
+:root {
+  --bg: #EFE9DC; --card: #FBF8F1; --ink: #1F2328; --muted: #5C6068; --line: #D5CFC2;
+  --sq: #8A5410; --sq-soft: #F6EAD3; --tri: #2B59A3; --tri-soft: #E4ECF7;
+  --ok: #2F7D4F; --ok-soft: #E1F0E6; --ng: #B3402E; --ng-soft: #F7E3DE;
+  --ink-inv: #FBF8F1; --star: #C98A1B;
+  --display: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Noto Sans JP', sans-serif;
+  --body: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17191C; --card: #22252A; --ink: #ECE7DC; --muted: #A4A8AE; --line: #3A3E45;
+  --sq: #E0A55A; --sq-soft: #3A2E1F; --tri: #8DB2EE; --tri-soft: #1F2B3D;
+  --ok: #6CC08E; --ok-soft: #1D3326; --ng: #EB8A74; --ng-soft: #3D231E; --ink-inv: #17191C; --star: #E8B04A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17191C; --card: #22252A; --ink: #ECE7DC; --muted: #A4A8AE; --line: #3A3E45;
+  --sq: #E0A55A; --sq-soft: #3A2E1F; --tri: #8DB2EE; --tri-soft: #1F2B3D;
+  --ok: #6CC08E; --ok-soft: #1D3326; --ng: #EB8A74; --ng-soft: #3D231E; --ink-inv: #17191C; --star: #E8B04A; color-scheme: dark }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 32px; }
+#app { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1, h2, .disp { font-family: var(--display); font-weight: 900; text-wrap: balance; margin: 0; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--tri); outline-offset: 2px; }
+.brand { font-family: var(--display); font-weight: 700; color: var(--sq); letter-spacing: .1em; font-size: 13px; }
+.top { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; }
+.top h1 { font-size: 34px; line-height: 1.15; }
+.top p { color: var(--muted); }
+.motto { font-family: var(--display); font-weight: 700; }
+
+.lv { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.pill { font-size: 13px; font-weight: 700; padding: 2px 12px; border-radius: 999px; color: var(--ink-inv); background: var(--sq); }
+.pill.mid { background: var(--tri); } .pill.adv { background: var(--ink); }
+.lv span:last-child { font-size: 13px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 10px 10px; text-align: left;
+  display: flex; flex-direction: column; gap: 2px; min-height: 112px; transition: transform .12s ease, border-color .12s ease; }
+.tile:hover:not(:disabled) { border-color: var(--ink); transform: translateY(-2px); }
+.tile .kan { font-family: var(--display); font-weight: 900; font-size: 22px; line-height: 1.2; }
+.tile .nm { font-size: 13px; line-height: 1.4; flex: 1; }
+.tile .st { color: var(--star); letter-spacing: 2px; font-size: 14px; }
+.tile .st .off { color: var(--line); }
+.tile:disabled { opacity: .45; cursor: not-allowed; }
+.tile.basic .kan { color: var(--sq); } .tile.mid .kan { color: var(--tri); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { border: none; border-radius: 12px; padding: 12px 18px; font-weight: 700; min-height: 48px; background: var(--ink); color: var(--ink-inv); }
+.btn.sub { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn.wide { width: 100%; }
+.challenge { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+.challenge .disp { font-size: 18px; }
+.challenge small { color: var(--muted); display: block; }
+.foot { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.link { background: none; border: none; padding: 4px 0; color: var(--muted); text-decoration: underline; font-size: 12px; }
+
+/* 出題画面 */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bar .disp { font-size: 18px; }
+.dots { display: flex; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.dot.ok { background: var(--ok); } .dot.ng { background: var(--ng); } .dot.now { background: var(--ink); }
+.timer { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.timer i { display: block; height: 100%; background: var(--ink); width: 100%; transform-origin: left; }
+.timer.hurry i { background: var(--ng); }
+.qcard { background: var(--card); border-radius: 16px; padding: 20px 18px; display: flex; flex-direction: column; gap: 6px; border: 1.5px solid var(--line); }
+.qcard .ctx { font-size: 13px; color: var(--muted); }
+.qcard .q { font-family: var(--display); font-weight: 900; font-size: clamp(22px, 6.4vw, 30px); line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.qcard .sub { font-weight: 700; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ch { background: var(--card); border: 2px solid var(--line); border-radius: 14px; min-height: 64px; padding: 10px 8px; font-family: var(--display); font-weight: 900; font-size: clamp(18px, 5vw, 22px); font-variant-numeric: tabular-nums; transition: border-color .1s ease, background .1s ease; overflow-wrap: anywhere; }
+.ch:hover:not(:disabled) { border-color: var(--ink); }
+.ch:disabled { cursor: default; }
+.ch.ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.ch.ng { border-color: var(--ng); background: var(--ng-soft); color: var(--ng); }
+.ch.dim { opacity: .5; }
+.ch kbd { display: block; font-family: var(--body); font-size: 11px; font-weight: 500; color: var(--muted); }
+.fb { background: var(--card); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 2px solid var(--line); }
+.fb.ok { border-color: var(--ok); } .fb.ng { border-color: var(--ng); }
+.fb .verdict { font-family: var(--display); font-weight: 900; font-size: 22px; }
+.fb.ok .verdict { color: var(--ok); } .fb.ng .verdict { color: var(--ng); }
+.fb b { font-weight: 700; }
+.fb .muted, .muted { color: var(--muted); font-size: 13px; }
+.tbl { display: grid; grid-template-columns: auto auto auto 1fr; gap: 4px 10px; align-items: baseline; background: var(--bg); border-radius: 10px; padding: 10px 14px; font-variant-numeric: tabular-nums; }
+.tbl .tl { font-size: 12px; color: var(--muted); }
+.tbl .te { color: var(--muted); }
+.res { font-weight: 700; }
+.grps { display: flex; flex-wrap: wrap; gap: 4px; font-variant-numeric: tabular-nums; font-size: 17px; }
+.grp { background: var(--bg); border-radius: 6px; padding: 2px 8px; }
+.grp small { color: var(--sq); font-weight: 700; margin-left: 2px; font-size: 13px; }
+.rule { background: var(--card); border-radius: 16px; padding: 20px 18px; display: flex; flex-direction: column; gap: 10px; border: 1.5px solid var(--line); }
+.rule .kan { font-family: var(--display); font-weight: 900; font-size: 44px; line-height: 1; }
+.rule.basic .kan { color: var(--sq); } .rule.mid .kan { color: var(--tri); }
+.rule h2 { font-size: 24px; }
+.rule .ex { background: var(--bg); border-radius: 10px; padding: 10px 14px; font-variant-numeric: tabular-nums; }
+.rule ul { margin: 0; padding-left: 1.2em; }
+.big { font-family: var(--display); font-weight: 900; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stars { font-size: 34px; color: var(--star); letter-spacing: 6px; }
+.stars .off { color: var(--line); }
+.center { text-align: center; align-items: center; }
+.flash { font-family: var(--display); font-weight: 900; font-size: 18px; min-height: 28px; }
+.flash.ok { color: var(--ok); } .flash.ng { color: var(--ng); }
+@media (prefers-reduced-motion: reduce) { .tile, .ch { transition: none; } .tile:hover:not(:disabled) { transform: none; } }
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<script>
+// ===== 問題エンジン（DOMを使わない。node で検算できる） =====
+var ENGINE = (function () {
+  var ri = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var clean = function (x) { return Number(Number(x).toPrecision(10)); };
+  var num = function (x) { return String(clean(x)); };
+  var P10 = function (n) { return Math.pow(10, n); };
+
+  function fmtU(n) {
+    n = clean(n);
+    var U = [[1e12, '兆'], [1e8, '億'], [1e4, '万']];
+    for (var i = 0; i < U.length; i++) if (n >= U[i][0]) return num(n / U[i][0]) + U[i][1];
+    return num(n);
+  }
+  function fmtK(n) {
+    n = clean(n);
+    var U = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+    for (var i = 0; i < U.length; i++) if (n >= U[i][0]) return num(n / U[i][0]) + U[i][1];
+    return num(n);
+  }
+  function comma(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  // 27万4000 のような書き方。1万未満はカンマ
+  function fmtExact(n) {
+    n = Math.round(n);
+    if (n < 1e4) return comma(n);
+    var out = '', r = n, U = [[1e12, '兆'], [1e8, '億'], [1e4, '万']];
+    for (var i = 0; i < U.length; i++) { var q = Math.floor(r / U[i][0]); if (q > 0) { out += q + U[i][1]; r -= q * U[i][0]; } }
+    if (r > 0) out += r;
+    return out;
+  }
+  function circ(n) { return String.fromCharCode(0x245F + n); }
+  function sig(n) { return String(Math.round(n)).replace(/0+$/, '').length; }
+
+  // ケタ違いの選択肢を作る
+  function magChoices(v, fmt, factors) {
+    var ans = fmt(v), seen = {}, out = [{ t: ans, v: v, ok: true }];
+    seen[ans] = 1;
+    var head = factors.slice(0, 2), tail = shuffle(factors.slice(2)).concat([1000, 0.001, 1e4, 1e-4]);
+    var list = head.concat(tail);
+    for (var i = 0; i < list.length && out.length < 4; i++) {
+      var w = clean(v * list[i]);
+      if (w < 1) continue;
+      var t = fmt(w);
+      if (seen[t]) continue;
+      seen[t] = 1; out.push({ t: t, v: w });
+    }
+    return shuffle(out);
+  }
+  function tbl(rows, result) {
+    var h = '<div class="tbl">';
+    rows.forEach(function (r) { h += '<span class="tl">' + r[0] + '</span><span>' + r[1] + '</span><span class="te">＝</span><span><b>' + r[2] + '</b></span>'; });
+    h += '</div>';
+    if (result) h += '<div class="res">→ ' + result + '</div>';
+    return h;
+  }
+  function roundNice(x, base) {
+    var d = String(Math.round(base)).length;
+    var step = P10(Math.max(1, d - 3));
+    return Math.round(x / step) * step;
+  }
+  function sgn() { return Math.random() < 0.5 ? -1 : 1; }
+
+  // ---------- 一の段 □で読む ----------
+  function g1() {
+    var m = pick([12, 15, 18, 24, 25, 32, 36, 45, 48, 64, 72, 85, 120, 250, 360, 480, 1500, 3200]);
+    var u = pick(m >= 1000 ? [1e4, 1e8] : m >= 100 ? [1e4, 1e8, 1e12] : [1e8, 1e12]);
+    var n = m * u;
+    var s = String(n), groups = [];
+    for (var i = s.length; i > 0; i -= 4) groups.unshift(s.slice(Math.max(0, i - 4), i));
+    var labels = ['', '万', '億', '兆'];
+    var grouped = groups.map(function (g, i) { var k = groups.length - 1 - i; return '<span class="grp">' + g + (labels[k] ? '<small>' + labels[k] + '</small>' : '') + '</span>'; }).join('');
+    var ctx = n >= 1e12 ? pick(['国の予算のニュースで', '経済ニュースで', '大企業の時価総額で']) : n >= 1e8 ? pick(['会社の年間売上', '新しい工場の建設費', '大型案件の受注額']) : pick(['見積書の合計', '部署の年間予算', '広告キャンペーンの費用']);
+    var fmt = function (x) { return fmtU(x) + '円'; };
+    return {
+      ctx: ctx,
+      q: comma(n) + '円',
+      sub: '□（万・億・兆）で読むと？',
+      choices: magChoices(n, fmt, [10, 0.1, 1e4, 100, 0.01, 1e-4]),
+      explain: '<p>下から4ケタずつ区切ると</p><div class="grps">' + grouped + '</div><p>区切り1つで□（万）、2つで□□（億）、3つで□□□（兆）。答えは <b>' + fmt(n) + '</b>。</p>',
+      exact: n
+    };
+  }
+
+  // ---------- 二の段 かけたら重ねる ----------
+  function g2() {
+    var t = ri(1, 3), fmtYen = function (x) { return fmtU(x) + '円'; };
+    if (t === 1) {
+      var a = pick([3, 4, 6, 8, 20, 30, 40, 50, 60]), b = ri(2, 9);
+      var v = a * 1e4 * b * 1e4;
+      return {
+        ctx: '売上の総額は？', q: '1台 ' + a + '万円 × ' + b + '万台', sub: 'いくら？',
+        choices: magChoices(v, fmtYen, [10, 0.1, 1e-4, 100, 0.01]),
+        explain: tbl([['数字', a + ' × ' + b, a * b], ['記号', '□ × □', '□□（億）']], '<b>' + fmtYen(v) + '</b>'),
+        exact: v
+      };
+    }
+    if (t === 2) {
+      var B = pick([2, 3, 4, 5, 6, 8]), k = ri(2, 9), s = pick([1, 10]), A = B * k * s;
+      var v2 = k * s * 1e4, fmtDai = function (x) { return fmtU(x) + '台'; };
+      return {
+        ctx: '何台買える？', q: '予算 ' + A + '億円 ÷ 1台 ' + B + '万円', sub: '何台？',
+        choices: magChoices(v2, fmtDai, [10, 0.1, 1e-4, 100, 0.01]),
+        explain: tbl([['数字', A + ' ÷ ' + B, k * s], ['記号', '□□ ÷ □', '□（万）']], 'わったら外す。<b>' + fmtDai(v2) + '</b>'),
+        exact: v2
+      };
+    }
+    var a3 = pick([2, 3, 4, 5]), v3 = clean(1.2 * a3 * 1e12);
+    return {
+      ctx: '国全体だといくら？', q: '日本の人口 約1.2億人 × 1人 ' + a3 + '万円', sub: 'いくら？',
+      choices: magChoices(v3, fmtYen, [10, 0.1, 1e-4, 100, 0.01]),
+      explain: tbl([['数字', '1.2 × ' + a3, num(1.2 * a3)], ['記号', '□□ × □', '□□□（兆）']], '<b>' + fmtYen(v3) + '</b>'),
+      exact: v3
+    };
+  }
+
+  // ---------- 三の段 カンマ1つは△ ----------
+  function g3() {
+    var t = ri(1, 3), fmtD = function (x) { return '$' + fmtK(x); };
+    if (t === 1) {
+      var a = pick([2, 3, 4, 5, 6, 8, 20, 25, 30, 40]), b = ri(2, 9), v = a * b * 1e6;
+      return {
+        ctx: '海外向けの受注額は？', q: '1台 $' + a + 'K × ' + b + 'K台', sub: 'ドルでいくら？',
+        choices: magChoices(v, fmtD, [10, 0.1, 1e-3, 100, 0.01]),
+        explain: tbl([['数字', a + ' × ' + b, a * b], ['記号', '△ × △', '△△（M）']], '<b>' + fmtD(v) + '</b>'),
+        exact: v
+      };
+    }
+    if (t === 2) {
+      var B = pick([2, 3, 4, 5, 6, 8]), k = ri(2, 9), A = B * k, v2 = k * 1e3;
+      return {
+        ctx: '1人あたりは？', q: '賞与の総額 $' + A + 'M ÷ 社員 ' + B + 'K人', sub: '1人あたりいくら？',
+        choices: magChoices(v2, fmtD, [10, 0.1, 1e3, 100, 0.01]),
+        explain: tbl([['数字', A + ' ÷ ' + B, k], ['記号', '△△ ÷ △', '△（K）']], 'わったら外す。<b>' + fmtD(v2) + '</b>'),
+        exact: v2
+      };
+    }
+    var a3 = pick([2, 3, 4, 5, 6, 8]), b3 = ri(2, 9), v3 = a3 * b3 * 1e9;
+    return {
+      ctx: 'チェーン全体の年商は？', q: '1店舗の年商 $' + a3 + 'M × ' + b3 + 'K店舗', sub: 'ドルでいくら？',
+      choices: magChoices(v3, fmtD, [10, 0.1, 1e-3, 100, 0.01]),
+      explain: tbl([['数字', a3 + ' × ' + b3, a3 * b3], ['記号', '△△ × △', '△△△（B）']], '<b>' + fmtD(v3) + '</b>'),
+      exact: v3
+    };
+  }
+
+  var UNITS = [['1台', '台'], ['1個', '個'], ['1セット', 'セット'], ['1件', '件']];
+
+  // ---------- 四の段 キリよく丸める ----------
+  function g4() {
+    var pr = pick([[3, 5], [2, 4], [4, 6], [6, 8], [7, 3], [8, 9], [5, 5], [9, 4], [3, 8], [2, 7], [18, 3], [25, 4], [12, 5], [15, 6]]);
+    var a = pr[0], b = pr[1];
+    var p = a >= 10 ? ri(2, 4) : ri(3, 5), q = ri(1, 3);
+    var pb = a * P10(p), cb = b * P10(q), price, count;
+    var lo = a >= 10 ? 0.004 : 0.02, hi = a >= 10 ? 0.012 : 0.045;
+    do { price = roundNice(pb * (1 + sgn() * (lo + Math.random() * (hi - lo))), pb); } while (price === pb);
+    do { count = Math.round(cb * (1 + sgn() * (0.01 + Math.random() * 0.035))); } while (count === cb);
+    var u = pick(UNITS), v = pb * cb, exact = price * count;
+    var fmt = function (x) { return '約' + fmtU(x) + '円'; };
+    return {
+      ctx: 'だいたいいくら？', q: u[0] + ' ' + fmtExact(price) + '円 × ' + fmtExact(count) + u[1], sub: 'キリよく丸めると？',
+      choices: magChoices(v, fmt, [10, 0.1, 100, 0.01]),
+      explain: '<p>' + fmtExact(price) + '円 → <b>' + fmtU(pb) + '</b>、' + fmtExact(count) + u[1] + ' → <b>' + fmtU(cb) + '</b></p>'
+        + '<p>九九で ' + a + '×' + b + '＝' + a * b + '、ケタをそろえて <b>' + fmt(v) + '</b></p>'
+        + '<p class="muted">正確には ' + fmtExact(exact) + '円。細かいずれより、ケタを外さないことが大事。</p>',
+      exact: v, real: exact
+    };
+  }
+
+  // ---------- 五の段 %はゼロ2つ ----------
+  function g5() {
+    var FR = { 50: 2, 25: 4, 20: 5, 12.5: 8, 10: 10, 5: 20 };
+    var pct, base, r, big;
+    do {
+      pct = pick([50, 25, 20, 10, 5, 30, 15, 40, 12.5]);
+      big = Math.random() < 0.35;
+      base = pick([120, 160, 240, 320, 360, 480, 600, 800, 1200, 1600, 2400]) * (big ? 1e8 : 1e4);
+      r = clean(base * pct / 100);
+    } while (r !== Math.round(r) || sig(r) > 3);
+    var ctx = big ? pick(['売上', '年間予算', '設備投資']) : pick(['売上', '仕入れ額', '年収', '広告費']);
+    var fmt = function (x) { return fmtU(x) + '円'; };
+    var ex = FR[pct]
+      ? '<p>%はゼロ2つ。' + pct + '%＝<b>1/' + FR[pct] + '</b> なので</p><p>' + fmtU(base) + ' ÷ ' + FR[pct] + ' ＝ <b>' + fmt(r) + '</b></p>'
+      : '<p>%はゼロ2つ。' + fmtU(base) + ' からゼロを2つ食べて <b>' + fmtU(base / 100) + '</b></p><p>' + fmtU(base / 100) + ' × ' + pct + ' ＝ <b>' + fmt(r) + '</b></p>';
+    return {
+      ctx: ctx + 'の' + pct + '%は？', q: fmtU(base) + '円 × ' + pct + '%', sub: 'いくら？',
+      choices: magChoices(r, fmt, [100, 10, 0.1, 0.01]),
+      explain: ex, exact: r
+    };
+  }
+
+  // ---------- 六の段 ↑↓でずれを直す ----------
+  var MK = { '-1': '↓', '0': '', '1': '↑' };
+  function g6() {
+    var a, b, p, q, m1, m2, pb, cb, price, count, base, fac, exact, ok;
+    var OPTS = [0.8, 0.9, 1.0, 1.1, 1.2];
+    do {
+      var pr = pick([[3, 5], [2, 4], [4, 6], [6, 8], [7, 3], [8, 9], [5, 5], [9, 4], [3, 8], [2, 7], [4, 5], [6, 3]]);
+      a = pr[0]; b = pr[1]; p = ri(4, 5); q = ri(1, 2);
+      do { m1 = ri(-1, 1); m2 = ri(-1, 1); } while (m1 === 0 && m2 === 0);
+      // 1割ずれても自然に同じ数へ丸まるのは 2〜4 のときだけ
+      if ((m1 !== 0 && a > 4) || (m2 !== 0 && b > 4)) { ok = false; continue; }
+      pb = a * P10(p); cb = b * P10(q);
+      var n1 = m1 === 0 ? sgn() * (0.01 + Math.random() * 0.02) : (Math.random() - 0.5) * 0.02;
+      var n2 = m2 === 0 ? sgn() * (0.01 + Math.random() * 0.02) : (Math.random() - 0.5) * 0.02;
+      price = roundNice(pb * (1 + 0.1 * m1 + n1), pb);
+      count = Math.round(cb * (1 + 0.1 * m2 + n2));
+      base = pb * cb; fac = clean(1 + 0.1 * (m1 + m2)); exact = price * count;
+      var lr = Math.log(exact / base), best = null, bd = 9;
+      OPTS.forEach(function (o) { var d = Math.abs(Math.log(o) - lr); if (d < bd) { bd = d; best = o; } });
+      ok = best === fac && price !== pb && count !== cb;
+    } while (!ok);
+    var fi = OPTS.indexOf(fac), wins = [0, 1].filter(function (w) { return fi >= w && fi <= w + 3; });
+    var w0 = pick(wins);
+    var fmt = function (x) { return '約' + fmtU(x) + '円'; };
+    var choices = shuffle(OPTS.slice(w0, w0 + 4).map(function (o) { var v = clean(base * o); return { t: fmt(v), v: v, ok: o === fac }; }));
+    var note = function (m) { return m < 0 ? '（本当は1割下）' : m > 0 ? '（本当は1割上）' : '（ほぼそのまま）'; };
+    var s = m1 + m2, marks = MK[m1] + MK[m2];
+    var fix = s === 0 ? '↑と↓が打ち消し合って、そのまま' : s === -1 ? '↓1つ → 1割引いて' : s === -2 ? '↓2つ → 2割引いて' : s === 1 ? '↑1つ → 1割足して' : '↑2つ → 2割足して';
+    var u = pick(UNITS);
+    return {
+      ctx: 'だいたいいくら？', q: u[0] + ' ' + fmtExact(price) + '円 × ' + fmtExact(count) + u[1], sub: '↑↓で直すと？',
+      choices: choices,
+      explain: '<p>' + fmtExact(price) + '円 → <b>' + fmtU(pb) + MK[m1] + '</b>' + note(m1) + '</p>'
+        + '<p>' + fmtExact(count) + u[1] + ' → <b>' + fmtU(cb) + MK[m2] + '</b>' + note(m2) + '</p>'
+        + '<p>' + a + '×' + b + '＝' + a * b + ' → ' + fmtU(base) + marks + '</p>'
+        + '<p>' + fix + ' <b>' + fmt(base * fac) + '</b></p>'
+        + '<p class="muted">正確には ' + fmtExact(exact) + '円</p>',
+      exact: clean(base * fac), real: exact
+    };
+  }
+
+  // ---------- 七の段 ゼロの数＝P ----------
+  function g7() {
+    var fmt = function (x) { return '約' + fmtU(x) + '円'; };
+    var a, b, p, q, price, count, pStr, cStr, u = pick(UNITS);
+    if (Math.random() < 0.6) {
+      var pr = pick([[18, 3], [25, 4], [12, 5], [15, 6], [3, 8], [6, 7], [4, 9], [2, 5], [8, 6], [5, 4]]);
+      a = pr[0]; b = pr[1]; p = a >= 10 ? 2 : 3; q = ri(4, 5);
+      var pb = a * P10(p), lo = a >= 10 ? 0.004 : 0.01, hi = a >= 10 ? 0.012 : 0.03;
+      do { price = roundNice(pb * (1 + sgn() * (lo + Math.random() * (hi - lo))), pb); } while (price === pb);
+      var cb = b * P10(q);
+      count = Math.random() < 0.5 ? cb : roundNice(cb * (1 + sgn() * (0.005 + Math.random() * 0.02)), cb);
+    } else {
+      a = pick([2, 3, 4, 5, 6, 8]); b = pick([2, 3, 4, 5, 6, 7, 8, 9]); p = ri(4, 5); q = 3;
+      var pb2 = a * P10(p), cb2 = b * P10(q);
+      do { price = roundNice(pb2 * (1 + sgn() * (0.01 + Math.random() * 0.03)), pb2); } while (price === pb2);
+      do { count = roundNice(cb2 * (1 + sgn() * (0.003 + Math.random() * 0.02)), cb2); } while (count === cb2);
+    }
+    pStr = fmtExact(price) + '円'; cStr = fmtExact(count) + u[1];
+    var v = a * b * P10(p + q);
+    return {
+      ctx: '□と△が混ざったら？', q: u[0] + ' ' + pStr + ' × ' + cStr, sub: 'だいたいいくら？',
+      choices: magChoices(v, fmt, [10, 0.1, 100, 0.01]),
+      explain: '<p>' + pStr + ' → <b>' + a + '</b> と <b>' + circ(p) + 'P</b></p>'
+        + '<p>' + cStr + ' → <b>' + b + '</b> と <b>' + circ(q) + 'P</b></p>'
+        + '<p>' + a + '×' + b + '＝' + a * b + '、' + circ(p) + '＋' + circ(q) + '＝' + circ(p + q) + 'P</p>'
+        + '<p>' + a * b + ' にゼロを' + (p + q) + 'つ → <b>' + fmt(v) + '</b></p>'
+        + '<p class="muted">正確には ' + fmtExact(price * count) + '円</p>',
+      exact: v, real: price * count
+    };
+  }
+
+  // ---------- 八の段 万とKの橋渡し ----------
+  function g8() {
+    var t = ri(1, 4), fmtY = function (x) { return fmtU(x) + '円'; }, fmtM = function (x) { return '¥' + fmtK(x); };
+    if (t === 1) {
+      var m = pick([12500, 3600, 800, 450, 25000, 1200, 2400, 50000, 7500]), v = m * 1e6;
+      return { ctx: '海外の決算書に', q: '¥' + comma(m) + 'M', sub: '日本の単位で言うと？',
+        choices: magChoices(v, fmtY, [10, 0.1, 100, 0.01]),
+        explain: '<p>1億＝100M。だから <b>M ÷ 100 ＝ 億</b></p><p>' + comma(m) + 'M ÷ 100 ＝ <b>' + fmtY(v) + '</b></p>', exact: v };
+    }
+    if (t === 2) {
+      var k = pick([350, 480, 120, 2500, 900, 75, 640]), v2 = k * 1e3;
+      return { ctx: '英文の見積書に', q: '¥' + comma(k) + 'K', sub: '日本の単位で言うと？',
+        choices: magChoices(v2, fmtY, [10, 0.1, 100, 0.01]),
+        explain: '<p>1万＝10K。だから <b>K ÷ 10 ＝ 万</b></p><p>' + comma(k) + 'K ÷ 10 ＝ <b>' + fmtY(v2) + '</b></p>', exact: v2 };
+    }
+    if (t === 3) {
+      var o = pick([3, 15, 2.5, 40, 8, 120, 60]), v3 = clean(o * 1e8);
+      return { ctx: '英語の資料にするなら', q: fmtY(v3), sub: 'K・M・Bで言うと？',
+        choices: magChoices(v3, fmtM, [10, 0.1, 100, 0.01]),
+        explain: '<p>1億＝100M、10億＝1B。だから <b>億 × 100 ＝ M</b></p><p>' + num(o) + '億 × 100 ＝ ' + comma(o * 100) + 'M ＝ <b>' + fmtM(v3) + '</b></p>', exact: v3 };
+    }
+    var tt = pick([1, 2, 5, 1.5, 3]), v4 = clean(tt * 1e12);
+    return { ctx: '英語の資料にするなら', q: fmtY(v4), sub: 'K・M・Bで言うと？',
+      choices: magChoices(v4, fmtM, [10, 0.1, 100, 0.01]),
+      explain: '<p>10億＝1B なので、1兆＝<b>1000B</b></p><p>' + num(tt) + '兆 ＝ <b>' + fmtM(v4) + '</b></p>', exact: v4 };
+  }
+
+  // ---------- 九の段 なーに算（72の法則） ----------
+  function g9() {
+    var R = [[2, 36], [3, 24], [4, 18], [6, 12], [8, 9], [9, 8], [12, 6]];
+    var pr = pick(R), r = pr[0], y = pr[1];
+    var others = shuffle(R.filter(function (x) { return x[0] !== r; })).slice(0, 3);
+    if (Math.random() < 0.65) {
+      var ctx = pick(['年利' + r + '%で運用すると', '売上が毎年' + r + '%ずつ伸びると', '物価が毎年' + r + '%上がると']);
+      var what = ctx.indexOf('物価') === 0 ? 'お金の価値が半分になるのは？' : '2倍になるのは何年後？';
+      var ch = shuffle([{ t: '約' + y + '年', v: y, ok: true }].concat(others.map(function (x) { return { t: '約' + x[1] + '年', v: x[1] }; })));
+      return { ctx: ctx, q: '年' + r + '%', sub: what, choices: ch,
+        explain: '<p><b>72 ÷ 成長率 ＝ 2倍になるまでの年数</b></p><p>72 ÷ ' + r + ' ＝ <b>約' + y + '年</b></p>', exact: y, rate: r, mode: 'years' };
+    }
+    var ch2 = shuffle([{ t: '年' + r + '%', v: r, ok: true }].concat(others.map(function (x) { return { t: '年' + x[0] + '%', v: x[0] }; })));
+    return { ctx: '資産を2倍にしたい', q: y + '年で2倍', sub: '必要な利回りはだいたい？', choices: ch2,
+      explain: '<p>72の法則は逆にも使える。<b>72 ÷ 年数 ＝ 成長率</b></p><p>72 ÷ ' + y + ' ＝ <b>年' + r + '%</b></p>', exact: r, years: y, mode: 'rate' };
+  }
+
+  return { gens: [g1, g2, g3, g4, g5, g6, g7, g8, g9], fmtU: fmtU, fmtK: fmtK, fmtExact: fmtExact, shuffle: shuffle };
+})();
+</script>
+<script>
+// ===== 画面 =====
+(function () {
+  var STAGES = [
+    { kan: '一', lv: 'basic', name: '日本の単位は□', time: 15,
+      rule: '<p>万＝<b>□</b>、億＝<b>□□</b>、兆＝<b>□□□</b>。</p><p>長い数字は、下から4ケタずつ区切って読む。</p>',
+      ex: '4,800,000,000 → 48｜0000｜0000 → <b>48億</b>' },
+    { kan: '二', lv: 'basic', name: 'かけたら重ねる', time: 15,
+      rule: '<p>かけたら□を重ねる、わったら□を外す。</p><p>数字と記号を分けて計算する。</p>',
+      ex: '35万 × 8万：数字 35×8＝280、記号 □×□＝□□ → <b>280億</b>' },
+    { kan: '三', lv: 'basic', name: 'カンマ1つは△', time: 15,
+      rule: '<p>カンマ1つ＝<b>△</b>（K）、△△＝M、△△△＝B。</p><p>△も□と同じで、かけたら重ねる・わったら外す。</p>',
+      ex: '25K × 4K：数字 25×4＝100、記号 △×△＝△△ → <b>100M</b>' },
+    { kan: '四', lv: 'basic', name: 'キリよく丸める', time: 25,
+      rule: '<p>上から見て、九九で計算できる数に丸める。</p><p>細かいずれより、ケタを外さないことが大事。</p>',
+      ex: '28万3000円 × 52台 → 30万 × 50 → 3×5＝15 → <b>約1500万</b>' },
+    { kan: '五', lv: 'basic', name: '%はゼロ2つ', time: 20,
+      rule: '<p>×%は、相手からゼロを2つ食べる。</p><p>50%＝1/2、25%＝1/4、20%＝1/5、12.5%＝1/8、10%＝1/10、5%＝1/20。</p>',
+      ex: '32万 × 25% → 3200 × 25 → <b>8万</b>' },
+    { kan: '六', lv: 'mid', name: '↑↓でずれを直す', time: 30,
+      rule: '<p>丸めて本当は1割下なら<b>↓</b>、1割上なら<b>↑</b>をメモ。</p><p>かけたら印も重ねる。↓1つで1割引く、↑1つで1割足す。↑と↓は打ち消し合う。</p>',
+      ex: '27万4000円 × 48台 → 30万↓ × 50 → 1500万↓ → <b>約1350万</b>' },
+    { kan: '七', lv: 'mid', name: 'ゼロの数＝P', time: 30,
+      rule: '<p>□と△が混ざったら、ゼロの数（P）でそろえる。</p><p>△＝③P、□＝④P、△△＝⑥P、□□＝⑧P。数字はかけ算、Pは足し算。</p>',
+      ex: '1,790円 × 3万個 → 18と②P、3と④P → 54と⑥P → <b>約5400万</b>' },
+    { kan: '八', lv: 'adv', name: '万とKの橋渡し', time: 20,
+      rule: '<p>1万＝10K、1億＝100M、10億＝1B、1兆＝1000B。</p><p>K÷10＝万、M÷100＝億。</p>',
+      ex: '¥12,500M → 12,500 ÷ 100 → <b>125億円</b>' },
+    { kan: '九', lv: 'adv', name: 'なーに算（72の法則）', time: 20,
+      rule: '<p><b>72 ÷ 成長率（%）＝ 2倍になるまでの年数</b></p><p>逆に、72 ÷ 年数 ＝ 必要な成長率。</p>',
+      ex: '年8%成長 → 72÷8 → <b>約9年で2倍</b>' }
+  ];
+  var LV = { basic: ['基礎編', '使う記号は□と△'], mid: ['中級編', '↑↓とP'], adv: ['上級編', '組み合わせて見抜く'] };
+  var PER = 6, CLEAR = 4;
+
+  var save = { stars: {}, best60: 0, openAll: false };
+  try { var raw = localStorage.getItem('otona99'); if (raw) save = Object.assign(save, JSON.parse(raw)); } catch (e) {}
+  save.openAll = false;
+  function persist() { try { localStorage.setItem('otona99', JSON.stringify(save)); } catch (e) {} }
+
+  var app = document.getElementById('app');
+  var S = {}; var tick = null;
+  function stop() { if (tick) { clearInterval(tick); tick = null; } }
+  function stars(n) { var h = ''; for (var i = 0; i < 3; i++) h += i < n ? '★' : '<span class="off">★</span>'; return h; }
+  function unlocked(i) { return save.openAll || i === 0 || (save.stars[i - 1] || 0) >= 1; }
+
+  // ---- ホーム ----
+  function home() {
+    stop(); S = { screen: 'home' };
+    var h = '<header class="top"><div class="brand">SUM式</div><h1>おとなの九九道場</h1>'
+      + '<p>仕事の数字を、九九1回で見抜く。九九表の一の段から九の段まで、6問ずつ挑戦。4問正解でクリアです。</p></header>';
+    ['basic', 'mid', 'adv'].forEach(function (lv) {
+      h += '<div class="lv"><span class="pill ' + lv + '">' + LV[lv][0] + '</span><span>' + LV[lv][1] + '</span></div><div class="grid">';
+      STAGES.forEach(function (st, i) {
+        if (st.lv !== lv) return;
+        var ok = unlocked(i);
+        h += '<button class="tile ' + lv + '" data-stage="' + i + '"' + (ok ? '' : ' disabled aria-label="' + st.kan + 'の段（前の段をクリアすると開きます）"') + '>'
+          + '<span class="kan">' + st.kan + 'の段</span><span class="nm">' + st.name + '</span>'
+          + '<span class="st">' + (ok ? stars(save.stars[i] || 0) : '<span class="muted" style="letter-spacing:0">ロック中</span>') + '</span></button>';
+      });
+      h += '</div>';
+    });
+    var pool = poolStages();
+    h += '<div class="challenge"><div><div class="disp">60秒チャレンジ</div><small>開いている段（' + pool.length + '段）からランダムに出題。自己ベスト ' + (save.best60 || 0) + '問</small></div>'
+      + '<button class="btn" data-act="c60">挑戦する</button></div>';
+    h += '<div class="foot"><span class="motto">律儀に計算するな。まず、見抜け。</span>'
+      + '</div>';
+    app.innerHTML = h;
+  }
+  function poolStages() { var a = []; STAGES.forEach(function (s, i) { if (unlocked(i)) a.push(i); }); return a; }
+
+  // ---- 段の説明 ----
+  function intro(i) {
+    stop(); var st = STAGES[i]; S = { screen: 'intro', stage: i };
+    app.innerHTML = '<div class="bar"><button class="link" data-act="home">← 段の一覧</button><span class="pill ' + st.lv + '">' + LV[st.lv][0] + '</span></div>'
+      + '<section class="rule ' + st.lv + '"><div class="kan">' + st.kan + 'の段</div><h2>' + st.name + '</h2>' + st.rule
+      + '<div class="ex">' + st.ex + '</div><p class="muted">全' + PER + '問・1問' + st.time + '秒。' + CLEAR + '問正解でクリア。</p></section>'
+      + '<button class="btn wide" data-act="start">はじめる</button>';
+    focusFirst('[data-act="start"]');
+  }
+
+  // ---- 出題 ----
+  function start(i) {
+    var g = ENGINE.gens[i], qs = [], seen = {};
+    for (var k = 0; qs.length < PER && k < 200; k++) { var q = g(); if (seen[q.q]) continue; seen[q.q] = 1; qs.push(q); }
+    S = { screen: 'play', stage: i, qs: qs, qi: 0, res: [], score: 0 };
+    ask();
+  }
+  function ask() {
+    var st = STAGES[S.stage], q = S.qs[S.qi];
+    S.answered = false; S.left = st.time; S.t0 = Date.now();
+    var dots = S.qs.map(function (_, k) { var c = k < S.res.length ? (S.res[k] ? 'ok' : 'ng') : k === S.qi ? 'now' : ''; return '<span class="dot ' + c + '"></span>'; }).join('');
+    app.innerHTML = '<div class="bar"><button class="link" data-act="home">← やめる</button><span class="disp">' + st.kan + 'の段</span><div class="dots" aria-label="' + (S.qi + 1) + '問目 / ' + PER + '問">' + dots + '</div></div>'
+      + '<div class="timer" id="tm"><i></i></div>'
+      + qhtml(q) + '<div id="fbwrap"></div>';
+    runTimer(st.time, function () { answer(-1); });
+  }
+  function qhtml(q) {
+    return '<section class="qcard"><span class="ctx">' + q.ctx + '</span><div class="q">' + q.q + '</div><span class="sub">' + q.sub + '</span></section>'
+      + '<div class="choices">' + q.choices.map(function (c, k) { return '<button class="ch" data-ch="' + k + '"><kbd>' + (k + 1) + '</kbd>' + c.t + '</button>'; }).join('') + '</div>';
+  }
+  function runTimer(sec, onEnd) {
+    stop();
+    var t0 = Date.now(), el = document.querySelector('#tm i'), wrap = document.getElementById('tm');
+    tick = setInterval(function () {
+      var left = sec - (Date.now() - t0) / 1000;
+      if (el) el.style.transform = 'scaleX(' + Math.max(0, left / sec) + ')';
+      if (wrap) wrap.classList.toggle('hurry', left < Math.min(5, sec * 0.25));
+      S.left = left;
+      if (left <= 0) { stop(); onEnd(); }
+    }, 100);
+  }
+  function markChoices(q, picked) {
+    document.querySelectorAll('.ch').forEach(function (b, k) {
+      b.disabled = true;
+      if (q.choices[k].ok) b.classList.add('ok');
+      else if (k === picked) b.classList.add('ng');
+      else b.classList.add('dim');
+    });
+  }
+  function answer(k) {
+    if (S.answered) return; S.answered = true; stop();
+    var q = S.qs[S.qi], ok = k >= 0 && q.choices[k].ok;
+    var pts = ok ? 100 + Math.round(Math.max(0, S.left) * 10) : 0;
+    S.score += pts; S.res.push(ok);
+    markChoices(q, k);
+    var right = q.choices.filter(function (c) { return c.ok; })[0].t;
+    var verdict = ok ? '正解！ +' + pts + '点' : k < 0 ? '時間切れ　答えは ' + right : 'おしい　答えは ' + right;
+    var last = S.qi === PER - 1;
+    document.getElementById('fbwrap').innerHTML = '<section class="fb ' + (ok ? 'ok' : 'ng') + '"><div class="verdict">' + verdict + '</div>' + q.explain + '</section>'
+      + '<button class="btn wide" data-act="next" style="margin-top:12px">' + (last ? '結果を見る' : '次の問題へ') + '</button>';
+    focusFirst('[data-act="next"]');
+  }
+  function next() { S.qi++; if (S.qi < PER) ask(); else result(); }
+
+  // ---- 結果 ----
+  function result() {
+    stop();
+    var n = S.res.filter(Boolean).length, i = S.stage, st = STAGES[i];
+    var s = n >= 6 ? 3 : n >= 5 ? 2 : n >= CLEAR ? 1 : 0;
+    var wasLocked = i + 1 < STAGES.length && !unlocked(i + 1);
+    if (s > (save.stars[i] || 0)) { save.stars[i] = s; persist(); }
+    var opened = wasLocked && unlocked(i + 1);
+    var msg = s === 3 ? '全問正解。この段は身に付きました。' : s >= 1 ? 'クリア！ 全問正解で★3つ。' : 'あと少し。' + CLEAR + '問正解でクリアです。';
+    var h = '<section class="rule ' + st.lv + ' center"><div class="kan">' + st.kan + 'の段</div>'
+      + '<div class="stars" aria-label="星' + s + 'つ">' + stars(s) + '</div>'
+      + '<div class="big">' + n + '<span style="font-size:24px"> / ' + PER + '問</span></div>'
+      + '<p>' + msg + '</p><p class="muted">スコア ' + S.score + '点</p>'
+      + (opened ? '<p><b>' + STAGES[i + 1].kan + 'の段が開きました。</b></p>' : '') + '</section><div class="row">';
+    if (s >= 1 && i + 1 < STAGES.length) h += '<button class="btn" style="flex:1" data-act="goto" data-to="' + (i + 1) + '">' + STAGES[i + 1].kan + 'の段へ</button>';
+    h += '<button class="btn sub" style="flex:1" data-act="retry">もう一度</button><button class="btn sub" style="flex:1" data-act="home">段の一覧</button></div>';
+    if (s >= 1 && i === STAGES.length - 1) h = h.replace('</section>', '<p><b>九の段まで修了。おとなの九九、免許皆伝です。</b></p></section>');
+    app.innerHTML = h;
+    focusFirst('.btn');
+  }
+
+  // ---- 60秒チャレンジ ----
+  function c60() {
+    var pool = poolStages();
+    S = { screen: 'c60', pool: pool, n: 0, miss: 0, wrong: [] };
+    app.innerHTML = '<div class="bar"><button class="link" data-act="home">← やめる</button><span class="disp">60秒チャレンジ</span><span class="disp" id="cnt">0問</span></div>'
+      + '<div class="timer" id="tm"><i></i></div><div id="cq"></div><div class="flash center" id="flash"></div>';
+    c60ask();
+    runTimer(60, c60end);
+  }
+  function c60ask() {
+    var si = S.pool[Math.floor(Math.random() * S.pool.length)];
+    S.q = ENGINE.gens[si](); S.qs = si; S.answered = false;
+    document.getElementById('cq').innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' + qhtml(S.q) + '</div>';
+  }
+  function c60answer(k) {
+    if (S.answered) return; S.answered = true;
+    var q = S.q, ok = q.choices[k].ok, f = document.getElementById('flash');
+    markChoices(q, k);
+    if (ok) { S.n++; f.className = 'flash center ok'; f.textContent = '正解'; }
+    else { S.miss++; S.wrong.push(q); f.className = 'flash center ng'; f.textContent = '答えは ' + q.choices.filter(function (c) { return c.ok; })[0].t; }
+    document.getElementById('cnt').textContent = S.n + '問';
+    setTimeout(function () { if (S.screen === 'c60' && tick) c60ask(); }, ok ? 450 : 1200);
+  }
+  function c60end() {
+    stop(); S.screen = 'c60end';
+    var best = S.n > (save.best60 || 0); if (best) { save.best60 = S.n; persist(); }
+    var h = '<section class="rule center"><div class="kan">60秒</div><div class="big">' + S.n + '<span style="font-size:24px">問 正解</span></div>'
+      + '<p>' + (best ? '自己ベスト更新！' : '自己ベスト ' + save.best60 + '問') + '　まちがい ' + S.miss + '問</p></section>';
+    if (S.wrong.length) {
+      h += '<h2 style="font-size:18px">まちがえた問題</h2>';
+      S.wrong.slice(0, 5).forEach(function (q) { h += '<section class="fb ng"><div class="muted">' + q.ctx + '</div><div class="disp" style="font-size:20px">' + q.q + '</div>' + q.explain + '</section>'; });
+    }
+    h += '<div class="row"><button class="btn" style="flex:1" data-act="c60">もう一度</button><button class="btn sub" style="flex:1" data-act="home">段の一覧</button></div>';
+    app.innerHTML = h;
+  }
+
+  function focusFirst(sel) { var el = app.querySelector(sel); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
+
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.stage) return intro(+b.dataset.stage);
+    if (b.dataset.ch) return S.screen === 'c60' ? c60answer(+b.dataset.ch) : answer(+b.dataset.ch);
+    var a = b.dataset.act;
+    if (a === 'home') home();
+    else if (a === 'start') start(S.stage);
+    else if (a === 'next') next();
+    else if (a === 'retry') intro(S.stage);
+    else if (a === 'goto') intro(+b.dataset.to);
+    else if (a === 'c60') c60();
+    else if (a === 'openall') { save.openAll = !save.openAll; persist(); home(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4 && (S.screen === 'play' || S.screen === 'c60') && !S.answered) {
+      e.preventDefault(); if (S.screen === 'c60') c60answer(n - 1); else answer(n - 1);
+    }
+  });
+  home();
+})();
+</script>
+</body>
+</html>
